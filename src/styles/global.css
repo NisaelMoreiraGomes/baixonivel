@@ -21,15 +21,6 @@ nav {
   margin-bottom: var(--nav-bar-size);
 }
 
-main {
-  text-align: justify;
-
-  max-width: 800px;
-  padding: 0px 20px;
-
-  margin: 0px auto;
-}
-
 li {
   padding: 5px 0px;
 }
