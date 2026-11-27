@@ -1,10 +1,21 @@
 ---
 import { HOME_PAGE } from "../const";
 
+import { getRecentPosts } from "../libs/posts";
+
+import type { Thumb } from "../types/thumb.type";
+import FormattedDate from "../components/FormattedDate.astro";
 import Scaffold from "../layout/Scaffold.astro";
 import ContentHead from "../components/ContentHead.astro";
 
-import Thumb from "../assets/home/thumb.png";
+import ThumbImage from "../assets/home/thumb.png";
+
+const posts = await getRecentPosts();
+
+const homeThumb: Thumb = {
+  resource: ThumbImage,
+  description: HOME_PAGE.thumb?.description || "",
+};
 ---
 
 <Scaffold>
@@ -13,17 +24,227 @@ import Thumb from "../assets/home/thumb.png";
     type="website"
     title={HOME_PAGE.title}
     description={HOME_PAGE.description}
-    thumb={{
-      resource: Thumb,
-      description: HOME_PAGE.thumb?.description || "",
-    }}
+    thumb={homeThumb}
   />
 
-  <div>Em breve teremos algo bacana por aqui!!!</div>
+  <!--
+  TODO: Essa versão da listagem de posts foi feito com ia para termos algo para exibir,
+  mas será preciso refatorar, gerar os componentes adequados e limitar a um total de 10
+  posts na home.
+   -->
+  <main>
+    {posts.length === 0 ? (
+      <div class="empty">Em breve teremos algo bacana por aqui!!!</div>
+    ) : posts.length === 1 ? (
+      <article class="featured">
+        {(() => {
+          const post = posts[0];
+          const postThumb: Thumb | undefined = post.data.heroImage
+            ? {
+                resource: post.data.heroImage,
+                description: post.data.heroAlt ?? "Imagem de capa do post.",
+              }
+            : undefined;
+          return (
+            <>
+              {postThumb && (
+                <img
+                  src={postThumb.resource.src}
+                  alt={postThumb.description}
+                  loading="lazy"
+                />
+              )}
+              <header>
+                <h2>
+                  <a href={`/${post.id}`}>{post.data.title}</a>
+                </h2>
+                <p class="post-meta">
+                  Autor: {post.data.author}
+                  <FormattedDate date={post.data.pubDate} />
+                </p>
+              </header>
+
+              <p class="post-description">{post.data.description}</p>
+
+              {post.data.tags.length > 0 && (
+                <footer class="post-tags">
+                  {post.data.tags.map((tag) => (
+                    <span>#{tag}</span>
+                  ))}
+                </footer>
+              )}
+            </>
+          );
+        })()}
+      </article>
+    ) : (
+      <ul class="post-list">
+        {posts.map((post) => {
+          const postThumb: Thumb | undefined = post.data.heroImage
+            ? {
+                resource: post.data.heroImage,
+                description: post.data.heroAlt ?? "Imagem de capa do post.",
+              }
+            : undefined;
+
+          return (
+            <li class="post-item">
+              <article>
+                {postThumb && (
+                  <img
+                    src={postThumb.resource.src}
+                    alt={postThumb.description}
+                    loading="lazy"
+                  />
+                )}
+                <header>
+                  <h2>
+                    <a href={`/${post.id}`}>{post.data.title}</a>
+                  </h2>
+                  <p class="post-meta">
+                    Autor: {post.data.author}
+                    <FormattedDate date={post.data.pubDate} />
+                  </p>
+                </header>
+
+                <p class="post-description">{post.data.description}</p>
+
+                {post.data.tags.length > 0 && (
+                  <footer class="post-tags">
+                    {post.data.tags.map((tag) => (
+                      <span>#{tag}</span>
+                    ))}
+                  </footer>
+                )}
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </main>
 </Scaffold>
 
 <style>
-  div {
+  main {
+    padding: 2vw;
+  }
+
+  .post-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 30px;
+  }
+
+  .featured {
+    max-width: 800px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .featured img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .featured h2 {
+    font-size: 2rem;
+    margin: 0 0 12px;
+  }
+
+  .featured h2 a {
+    color: var(--text-color);
+    border-bottom: none;
+  }
+
+  .featured h2 a:hover {
+    color: var(--secundary-color);
+    border-bottom: 2px dotted var(--secundary-color);
+  }
+
+  .featured .post-meta {
+    justify-content: center;
+    font-size: 1rem;
+    margin: 0 0 16px;
+  }
+
+  .featured .post-description {
+    font-size: 1.1rem;
+    margin: 0 0 20px;
+    line-height: 1.8;
+  }
+
+  .featured .post-tags {
+    justify-content: center;
+  }
+
+  .post-item {
+    margin-bottom: 30px;
+  }
+
+  .post-item article img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+    margin-bottom: 15px;
+    display: block;
+  }
+
+  .post-item h2 {
+    margin: 0 0 8px;
+    font-size: 1.5rem;
+  }
+
+  .post-item h2 a {
+    color: var(--text-color);
+    border-bottom: none;
+  }
+
+  .post-item h2 a:hover {
+    color: var(--secundary-color);
+    border-bottom: 2px dotted var(--secundary-color);
+  }
+
+  .post-meta {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    margin: 0 0 10px;
+    color: var(--text-color);
+  }
+
+  .post-description {
+    margin: 0 0 15px;
+    line-height: 1.6;
+    text-align: justify;
+  }
+
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 15px 0 0;
+  }
+
+  .post-tags span {
+    font-size: 0.85rem;
+    padding: 4px 8px;
+    border: 1px solid var(--text-color);
+    border-radius: 4px;
+  }
+
+  .empty {
     display: flex;
     height: 70vh;
     justify-content: center;
