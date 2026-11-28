@@ -1,0 +1,208 @@
+---
+import "../../styles/content.css";
+
+import { getSortedPosts } from "../../libs/posts";
+
+import type { Thumb } from "../../types/thumb.type";
+import FormattedDate from "../../components/FormattedDate.astro";
+import Scaffold from "../../layout/Scaffold.astro";
+import ContentHead from "../../components/ContentHead.astro";
+import slug from "../../libs/utils/slug";
+
+export async function getStaticPaths() {
+  const posts = await getSortedPosts();
+
+  const categoriesSet = new Set<string>();
+  for (const post of posts) {
+    for (const cat of post.data.categories) {
+      categoriesSet.add(cat);
+    }
+  }
+
+  return Array.from(categoriesSet).map((category) => ({
+    params: { slug: slug(category) },
+    props: { category },
+  }));
+}
+
+type Props = { category: string };
+
+const { category } = Astro.props;
+
+const posts = (await getSortedPosts()).filter((post) =>
+  post.data.categories.some((cat) => slug(cat) === slug(category)),
+);
+
+const pageTitle = `BaixoNível: ${category}`;
+const pageDescription = `Todos os posts da categoria ${category}.`;
+
+const homeThumb: Thumb | undefined = undefined;
+---
+
+<!-- TODO: essa página inteira foi gerada por IA,
+ como estou sem tempo, precisava que ela estivesse pronta para o blog,
+ mas voltarei a aqui e irei refatorar ao meu modo. -->
+
+<Scaffold>
+  <ContentHead
+    slot="head"
+    type="website"
+    title={pageTitle}
+    description={pageDescription}
+    thumb={homeThumb}
+  />
+
+  <main>
+    <header class="category-header">
+      <h1>{category}</h1>
+      <p>{posts.length} post{posts.length !== 1 ? "s" : ""} nesta categoria.</p>
+    </header>
+
+    {posts.length > 0 ? (
+      <ul class="post-list">
+        {posts.map((post) => {
+          const postThumb: Thumb | undefined = post.data.heroImage
+            ? {
+                resource: post.data.heroImage,
+                description: post.data.heroAlt ?? "Imagem de capa do post.",
+              }
+            : undefined;
+
+          return (
+            <li class="post-item">
+              <article>
+                {postThumb && (
+                  <img
+                    src={postThumb.resource.src}
+                    alt={postThumb.description}
+                    loading="lazy"
+                  />
+                )}
+                <header>
+                  <h2>
+                    <a href={`/${post.id}`}>{post.data.title}</a>
+                  </h2>
+                  <p class="post-meta">
+                    Autor: {post.data.author}
+                    <FormattedDate date={post.data.pubDate} />
+                  </p>
+                </header>
+
+                <p class="post-description">
+                  {post.data.description}
+                </p>
+
+                {post.data.tags.length > 0 && (
+                  <footer class="post-tags">
+                    {post.data.tags.map((tag) => (
+                      <span>#{tag}</span>
+                    ))}
+                  </footer>
+                )}
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+    ) : (
+      <div class="empty">
+        Ainda não há posts nesta categoria.
+      </div>
+    )}
+  </main>
+</Scaffold>
+
+<style>
+  .category-header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  .category-header h1 {
+    font-size: 2rem;
+    margin-bottom: 10px;
+  }
+
+  .category-header p {
+    font-size: 1.1rem;
+    color: var(--text-color);
+    max-width: 600px;
+    margin: 0 auto 30px;
+  }
+
+  .post-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 30px;
+  }
+
+  .post-item {
+    margin-bottom: 30px;
+  }
+
+  .post-item article img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+    margin-bottom: 15px;
+    display: block;
+  }
+
+  .post-item h2 {
+    margin: 0 0 8px;
+    font-size: 1.5rem;
+  }
+
+  .post-item h2 a {
+    color: var(--text-color);
+    border-bottom: none;
+  }
+
+  .post-item h2 a:hover {
+    color: var(--secundary-color);
+    border-bottom: 2px dotted var(--secundary-color);
+  }
+
+  .post-meta {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    margin: 0 0 10px;
+    color: var(--text-color);
+  }
+
+  .post-description {
+    margin: 0 0 15px;
+    line-height: 1.6;
+    text-align: justify;
+  }
+
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 15px 0 0;
+  }
+
+  .post-tags span {
+    font-size: 0.85rem;
+    padding: 4px 8px;
+    border: 1px solid var(--text-color);
+    border-radius: 4px;
+  }
+
+  .empty {
+    display: flex;
+    height: 70vh;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    font-size: 1.4rem;
+    font-weight: bold;
+  }
+</style>

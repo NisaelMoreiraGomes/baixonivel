@@ -55,7 +55,9 @@ const { Content } = await render(post);
 
     <footer>
       <hr />
-      Tags: {post.data.tags.map((tag) => <span>#{slug(tag)}</span>)}
+      Tags: {post.data.tags.map((tag) => (
+        <a href={`/tags/${slug(tag)}`} title={`Veja todos os artigos publicados com a tag ${slug(tag)}`}>#{slug(tag)}</a>
+      ))}
     </footer>
   </article>
 
